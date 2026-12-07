@@ -320,7 +320,7 @@ bench artifacts, the simulator output, and the resulting
 
 | Example | Parallelism | Workload (300 reqs) | TTFT mean | TPOT mean | Latency mean |
 | --- | --- | --- | --- | --- | --- |
-| `RTX4090/Llama-3.1-8B` | TP=1 dense | `sharegpt-llama-3.1-8b-300-sps10.jsonl` | +0.5% | +0.4% | +0.5% |
+| `RTX4090/Llama-3.1-8B` | TP=1 dense | `sharegpt-llama-3.1-8b-300-sps10.jsonl` | +0.4% | +0.3% | +0.4% |
 | `RTXPRO6000/Llama-3.1-8B` | TP=1 dense | `sharegpt-llama-3.1-8b-300-sps10.jsonl` | +0.7% | +0.3% | +0.4% |
 | `RTXPRO6000/Qwen3-32B` | TP=2 dense | `sharegpt-qwen3-32b-300-sps10.jsonl` | -0.2% | +0.2% | +0.1% |
 | `RTXPRO6000/Qwen3-30B-A3B-Instruct-2507` | DP=2, EP=2 MoE | `sharegpt-qwen3-30b-a3b-300-sps10.jsonl` | -0.2% | -0.3% | -0.3% |

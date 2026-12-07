@@ -16,6 +16,23 @@ and what triggers prefix-cache evictions.
 > **[Examples → Prefix caching](/docs/examples/memory-tiers/prefix-caching)**
 > for the second-tier pool. This page is the byte-accounting side.
 
+## Block release and reuse
+
+Each memory tier uses the same `BlockPool` and reference counts. A released
+block enters the free queue only when its reference count reaches zero:
+
+- Blocks without a cached prefix hash go to the queue head for immediate reuse.
+- Blocks with a cached hash go to the queue tail, preserving LRU eviction.
+- With prefix caching disabled, all released blocks go to the head.
+
+Each group retains the caller's eviction order. A request releases its tail
+blocks before its prefix blocks. Cached blocks remain indexed until an
+allocation reuses them; releasing a request does not discard its cached hash.
+This follows the ordinary native vLLM block-release path.
+
+Uncached free blocks are always reused before cached ones, so an
+allocation evicts a cached prefix only when no uncached free block remains.
+
 ## Memory tiers
 
 ```mermaid
