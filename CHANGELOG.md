@@ -65,6 +65,11 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) co
 
 ### Fixed
 
+- Stop double-counting decode prefix-cache hits in `Scheduler.add_decode`
+  during P/D handoff. Keeping `req.num_computed_tokens` alongside
+  `get_computed_blocks` hits previously reserved up to 2x KV blocks and
+  caused false admission failures under tight decode memory
+  ([#103](https://github.com/casys-kaist/LLMServingSim/issues/103)).
 - Include prefix-cache hit tokens when sizing P/D prefill-to-decode KV
   transfers on a request's initial prefill step. Because prefix hits already
   advanced the request's computed offset before batch construction, the transfer
