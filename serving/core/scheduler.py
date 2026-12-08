@@ -574,7 +574,7 @@ class Scheduler:
                 decode_q_lens.append(1)
             if req.is_init:
                 req.set_que_delay(current)
-            if self.pd_type == "prefill":
+            if self.pd_type == "prefill" and req.output > req.original_input + 1:
                 # The paired decode instance needs this chunk's KV, plus the KV
                 # of any prefix-cache hit -- it was never computed here, but the
                 # decode side still needs it. Admission advances
@@ -693,15 +693,20 @@ class Scheduler:
                     self.kv.cache_blocks(req, computed_after)
                 if self.pd_type == "prefill":
                     # The prefill instance ran through lm_head and the sampler, so
-                    # the first output token exists: advance the reached length or
-                    # the decode instance receives a request with nothing left to
-                    # schedule (num_tokens_reached == num_computed_tokens) and
-                    # deadlocks. gen_t is deliberately left to the decode side,
-                    # which is where this token has always been counted.
-                    req.num_tokens_reached += 1
-                    self.logger.info("Request #%d is prefill done, sent to decode instance", req.id)
+                    # the first output token exists: advance the reached length and
+                    # count it in gen_t here. Requests needing only that single
+                    # token finish directly without sending KV to decode.
+                    committed = min(1, max(req.output - req.num_tokens_reached, 0))
+                    req.num_tokens_reached += committed
+                    gen_t += committed
                     self.kv.free(req)
                     self._retire(req)
+                    if req.num_tokens_reached >= req.output:
+                        self.logger.info("Request #%d is done", req.id)
+                        req.add_latency(finish)
+                        self.done.append(req)
+                    else:
+                        self.logger.info("Request #%d is prefill done, sent to decode instance", req.id)
                     end_reqs.append(req)
                     continue
             elif num_new > 1:

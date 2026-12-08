@@ -65,6 +65,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) co
 
 ### Fixed
 
+- Count the prefill-generated first output token in `gen_t` during P/D
+  disaggregation, and complete 1-output-token requests directly on the prefill
+  instance without transferring KV or scheduling a redundant decode step
+  ([#105](https://github.com/casys-kaist/LLMServingSim/issues/105)).
 - Include prefix-cache hit tokens when sizing P/D prefill-to-decode KV
   transfers on a request's initial prefill step. Because prefix hits already
   advanced the request's computed offset before batch construction, the transfer

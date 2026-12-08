@@ -101,6 +101,15 @@ def _pass_response(router, current, state_changed=False):
     return f"pass {int(nxt)}"
 
 
+def _partition_pd_finished_reqs(finished_reqs, is_prefill):
+    """Split finished prefill outputs into decode handoffs vs completed requests."""
+    if not is_prefill:
+        return [], finished_reqs
+    handoff_reqs = [req for req in finished_reqs if req.num_tokens_reached < req.output]
+    completed_reqs = [req for req in finished_reqs if req.num_tokens_reached >= req.output]
+    return handoff_reqs, completed_reqs
+
+
 def _runtime_limit(value):
     return float('inf') if value == 0 else value
 
@@ -1050,17 +1059,19 @@ def main():
         total_prompt += prompt_t
         gen_th += gen_t
         total_gen += gen_t
+        handoff_reqs, completed_reqs = _partition_pd_finished_reqs(
+            finished_reqs, instances[instance_id]["pd_type"] == "prefill"
+        )
         # count only finished requests
-        req_cnt += len(finished_reqs) if instances[instance_id]["pd_type"] != "prefill" else 0
+        req_cnt += len(completed_reqs)
 
         # Notify router of completed requests for dependency chain release
-        if instances[instance_id]["pd_type"] != "prefill":
-            for req in finished_reqs:
-                router.notify_request_completed(req.id, current)
+        for req in completed_reqs:
+            router.notify_request_completed(req.id, current)
 
         # Add prefill ended requests to decode instance
-        if instances[instance_id]["pd_type"] == "prefill" and len(finished_reqs) > 0:
-            router.transfer_prefill_request(finished_reqs)
+        if handoff_reqs:
+            router.transfer_prefill_request(handoff_reqs)
 
         # An NPU that opened a DP round owes ASTRA-Sim that round's graph, and it
         # has to be handed over before the scheduler may open anything new. vLLM
