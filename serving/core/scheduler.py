@@ -812,14 +812,26 @@ class Scheduler:
         req.status = RequestStatus.RUNNING
         hit_blocks, num_npu_hit, num_lower_hit = self.kv.get_computed_blocks(req)
         num_computed = req.num_computed_tokens
-        if self.kv.allocate_slots(req, 1, hit_blocks, num_npu_hit, num_lower_hit) is None:
+        # allocate_slots computes total_computed = req.num_computed_tokens +
+        # num_npu_hit + num_lower_hit + num_new_tokens. Temporarily reset
+        # num_computed_tokens so a decode-side prefix hit is not added on top of
+        # the prefilled length.
+        target_tokens = max(num_computed + 1, req.num_tokens_reached)
+        num_new_tokens = max(1, target_tokens - (num_npu_hit + num_lower_hit))
+        req.num_computed_tokens = 0
+        try:
+            blocks = self.kv.allocate_slots(
+                req, num_new_tokens, hit_blocks, num_npu_hit, num_lower_hit
+            )
+        finally:
+            req.num_computed_tokens = num_computed
+        if blocks is None:
             raise RuntimeError(
                 f"[Scheduler] [node_id={self.node_id},inst={self.instance_id}] decode "
                 f"instance cannot admit request {req.id}: {req.num_tokens_reached} tokens "
                 f"need more blocks than the pool has free "
                 f"({self.kv.npu_pool.get_num_free_blocks()} of {self.kv.npu_pool.num_blocks})"
             )
-        req.num_computed_tokens = num_computed
         self.kv.take_traffic()          # a P/D handoff is not a recall
         self.running.append(req)
 
