@@ -69,6 +69,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) co
   instance, in the generated-token totals. Requests with a single output token
   now finish there instead of transferring KV and running an empty decode step
   ([#105](https://github.com/casys-kaist/LLMServingSim/issues/105)).
+- Stop P/D decode instances from reserving KV blocks twice for a prefix
+  already cached there. Such a request took up to twice the blocks it needed
+  and could fail admission while enough blocks were free
+  ([#103](https://github.com/casys-kaist/LLMServingSim/issues/103)).
 - Include prefix-cache hit tokens when sizing P/D prefill-to-decode KV
   transfers on a request's initial prefill step. Because prefix hits already
   advanced the request's computed offset before batch construction, the transfer
