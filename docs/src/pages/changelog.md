@@ -68,6 +68,10 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) co
 
 ### Fixed
 
+- Count each P/D request's first output token, generated on the prefill
+  instance, in the generated-token totals. Requests with a single output token
+  now finish there instead of transferring KV and running an empty decode step
+  ([#105](https://github.com/casys-kaist/LLMServingSim/issues/105)).
 - Stop P/D decode instances from reserving KV blocks twice for a prefix
   already cached there. Such a request took up to twice the blocks it needed
   and could fail admission while enough blocks were free
